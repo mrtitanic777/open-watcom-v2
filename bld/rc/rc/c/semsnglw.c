@@ -1345,7 +1345,7 @@ static FullFontDir *NewFontDir( void )
     return( newdir );
 }
 
-static FullFontDirEntry *NewFontDirEntry( FontInfo *info, char *devicename, char *facename, WResID *font_id )
+static FullFontDirEntry *NewFontDirEntry( FontInfo *info, char *devicename, char *facename, uint_16 font_num )
 /***********************************************************************************************************/
 {
     FullFontDirEntry        *entry;
@@ -1367,26 +1367,24 @@ static FullFontDirEntry *NewFontDirEntry( FontInfo *info, char *devicename, char
      * -1 for the 1 char in the struct already
      */
     entry->Entry.StructSize = (uint_16)( sizeof( FontDirEntry ) - 1 + structextra );
-    entry->Entry.FontID = font_id->ID.Num;
+    entry->Entry.FontID = font_num;
     entry->Entry.Info = *info;
     memcpy( &(entry->Entry.DevAndFaceName[0]), devicename, devicelen );
     memcpy( &(entry->Entry.DevAndFaceName[devicelen]), facename, facelen );
     /*
-     * set dfDevice and dfFace to be the offset of the strings from the start
-     * of the FontInfo structure (entry->Entry.Info)
+     * dfDevice and dfFace stay as the font file has them, as Microsoft's RC
+     * leaves them (Windows 1.01's HIFONTS.FON, Windows 95's VGASYS.FON)
      */
-    entry->Entry.Info.dfDevice = sizeof( FontInfo );
-    entry->Entry.Info.dfFace = (uint_32)( sizeof( FontInfo ) + devicelen );
 
     return( entry );
 }
 
-static void AddFontToDir( FontInfo *info, char *devicename, char *facename, WResID *font_id )
+static void AddFontToDir( FontInfo *info, char *devicename, char *facename, uint_16 font_num )
 /*******************************************************************************************/
 {
     FullFontDirEntry        *entry;
 
-    entry = NewFontDirEntry( info, devicename, facename, font_id );
+    entry = NewFontDirEntry( info, devicename, facename, font_num );
 
     if( CurrResFile.FontDir == NULL ) {
         CurrResFile.FontDir = NewFontDir();
@@ -1407,6 +1405,7 @@ static void AddFontResources( WResID *font_id, ResMemFlags flags, const char *fi
     RcStatus            ret;
     int                 err_code;
     ReadStrErrInfo      readstr_err;
+    uint_16             font_num;
 
     if( font_id->IsName ) {
         RcError( ERR_FONT_NAME );
@@ -1421,6 +1420,7 @@ static void AddFontResources( WResID *font_id, ResMemFlags flags, const char *fi
     if( ret != RS_OK)
         goto READ_HEADER_ERROR;
 
+    font_num = font_id->ID.Num;   /* (copyFont gives font_id away: it is freed) */
     ret = copyFont( &info, fp, font_id, flags, &err_code );
     if( ret != RS_OK )
         goto COPY_FONT_ERROR;
@@ -1440,7 +1440,7 @@ static void AddFontResources( WResID *font_id, ResMemFlags flags, const char *fi
         goto READ_HEADER_ERROR;
     }
 
-    AddFontToDir( &info, devicename, facename, font_id );
+    AddFontToDir( &info, devicename, facename, font_num );
 
     MemFree( devicename );
     MemFree( facename );
@@ -1500,7 +1500,15 @@ void SemWINWriteFontDir( void )
         loc.start = SemStartResource();
         error = ResWriteUint16( CurrResFile.fp, CurrResFile.FontDir->NumOfFonts );
         for( currentry = CurrResFile.FontDir->Head; !error && currentry != NULL; currentry = currentry->Next ) {
-            error = ResWriteFontDirEntry( &(currentry->Entry), CurrResFile.fp );
+            /*
+             * each entry is the font's ordinal, then its header and names
+             * (StructSize counts the StructSize and FontID fields too)
+             */
+            error = ResWriteUint16( CurrResFile.fp, currentry->Entry.FontID );
+            if( !error ) {
+                size_t  len = currentry->Entry.StructSize - 2 * sizeof( uint_16 );
+                error = ( fwrite( &(currentry->Entry.Info), 1, len, CurrResFile.fp ) != len );
+            }
         }
         if( error ) {
             RcError( ERR_WRITTING_RES, CurrResFile.filename, LastWresErrStr() );
