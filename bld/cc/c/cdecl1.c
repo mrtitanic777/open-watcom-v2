@@ -346,6 +346,7 @@ static void ParmDeclList( void )     /* process old style function definitions *
                     } else {
                         ArgPromotion( &sym );
                         parm->sym.sym_type = sym.sym_type;
+                        parm->sym.mods = sym.mods;      /* volatile, const: as a prototype's parameter keeps them */
                         parm->sym.attribs.stg_class = info.stg;
                     }
                 }
