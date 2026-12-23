@@ -406,7 +406,7 @@ static bool createconstant( const char *name, bool value, token_buffer *tokbuf, 
      * include); AsmResetPassConstants() drops only those each pass so their
      * order-dependent persistence cannot skew an earlier IFDEF (e.g. the driver
      * body's Create_..._Service_Table vs the external table in its own .inc). */
-    dir->e.constinfo->main_file = ( get_curr_srcfile() == ModuleInfo.srcfile );
+    dir->e.constinfo->main_file = ( ModuleInfo.srcfile != NULL && get_curr_srcfile() == ModuleInfo.srcfile );
 
     if( value ) {
         if( dir->e.constinfo->count == 1 && dir->e.constinfo->tokens[0].class == TC_NUM ) {
