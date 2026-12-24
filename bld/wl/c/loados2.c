@@ -870,7 +870,7 @@ void SetOS2SegFlags( void )
 }
 
 #define DEF_SEG_ON (SEG_PURE|SEG_READ_ONLY|SEG_CONFORMING|SEG_MOVABLE|SEG_DISCARD|SEG_RESIDENT|SEG_CONTIGUOUS|SEG_NOPAGE)
-#define DEF_SEG_OFF (SEG_PRELOAD|SEG_INVALID)
+#define DEF_SEG_OFF (SEG_PRELOAD|SEG_32_BIT|SEG_INVALID)
 
 static void CheckGrpFlags( void *_leader )
 /****************************************/

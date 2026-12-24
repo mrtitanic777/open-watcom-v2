@@ -874,6 +874,16 @@ static bool ProcNonDiscardable( void )
     return( true );
 }
 
+static bool ProcUse32( void )
+/***************************
+ * the segment holds 32-bit code: flag 2000h, for which the Windows loader
+ * makes a 32-bit descriptor (GDI of Windows 95 has four)
+ */
+{
+    FmtData.u.os2fam.seg_flags->flags |= SEG_32_BIT;
+    return( true );
+}
+
 static bool ProcInvalid( void )
 /*****************************/
 {
@@ -962,6 +972,7 @@ static parse_entry  SegModel[] = {
     "FIXed",            ProcFixed,          MK_WIN_NE, 0,
     "DIScardable",      ProcDiscardable,    MK_WIN_NE | MK_WIN_VXD, 0,
     "NONDiscardable",   ProcNonDiscardable, MK_WIN_VXD, 0,
+    "USE32",            ProcUse32,          MK_WIN_NE, 0,
     "INValid",          ProcInvalid,        MK_OS2_FLAT, 0,
     "RESident",         ProcPermanent,      MK_OS2_FLAT | MK_WIN_VXD, 0,
     "CONTiguous",       ProcContiguous,     MK_OS2_FLAT, 0,
