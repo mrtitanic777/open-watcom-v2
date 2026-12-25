@@ -155,7 +155,7 @@ static int copyBaseName( char fce, char *dst, int dst_len, const char *src, int 
 static char *xtoa( char *p, unsigned x )
 /*******************************/
 {
-    if( x > 10 ) {
+    if( x >= 10 ) {
         p = xtoa( p, x/10 );
         x %= 10;
     }
